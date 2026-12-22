@@ -91,6 +91,7 @@ into the real Recycle Bin: `cargo test -- --ignored`.
 | `src/system.rs` | System calls of Windows, the Recycle Bin and protected folders |
 | `src/locale.rs` | Texts in English and Russian |
 | `src/demo.rs`, `src/snapshot.rs` | An invented disk and pictures of it for this page |
+| `licenses` | Licenses of libraries that do not carry them along |
 
 ## License
 

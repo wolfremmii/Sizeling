@@ -37,12 +37,26 @@ foreach ($library in $libraries) {
     $mit = $files | Where-Object { $_.Name -match 'MIT' }
     # "MIT OR Apache-2.0" leaves the choice to us, "MIT AND ..." needs every license.
     if ($mit -and $library.License -notmatch ' AND ') { $files = $mit }
+    # Some libraries leave these files out, so they are kept in the folder "licenses".
+    $kept = switch -Regex ($library.Name) {
+        '^(egui|eframe|ecolor|emath|epaint)' { 'egui.txt' }
+        '^accesskit_winit$' { 'accesskit-Apache-2.0.txt', 'accesskit-Chromium.txt' }
+        '^accesskit' { 'accesskit-MIT.txt', 'accesskit-Chromium.txt' }
+        '^profiling$' { 'profiling.txt' }
+    }
+    if (-not $files -and $kept) { $files = @($kept | ForEach-Object { Get-Item "licenses\$_" }) }
+    # Fonts inside of a library have licenses of their own.
+    $files = @($files) + @(Get-ChildItem "$sources\*\$($library.Name)-$($library.Version)\fonts\*.txt") |
+        Where-Object { $_ }
     if (-not $files) { $missing += $library.Name }
     $text += ('=' * 78), "$($library.Name) $($library.Version), $($library.License)", ('=' * 78), ''
     foreach ($file in $files) { $text += [IO.File]::ReadAllText($file.FullName).Trim(), '' }
 }
 [IO.File]::WriteAllLines((Join-Path $PSScriptRoot "$folder\THIRD-PARTY-LICENSES.txt"), [string[]]$text)
-if ($missing) { Write-Host "No license file in: $($missing -join ', ')" -ForegroundColor Yellow }
+if ($missing) {
+    Write-Host "No license file in: $($missing -join ', ')" -ForegroundColor Red
+    exit 1
+}
 
 $zip = "$folder-win64.zip"
 if (Test-Path $zip) { Remove-Item $zip }
